@@ -205,10 +205,10 @@ Tensor relu(const Tensor& input) {
     // The slope is 1 where the input was positive and 0 where it was not. At
     // exactly zero relu has no derivative; 0 is the convention PyTorch uses.
     record(result, {input}, [](std::span<const float> grad, const TensorInputs& inputs) {
-        const std::vector<float>& x = inputs[0]->storage;
+        const std::vector<float>& x_values = inputs[0]->storage;
         std::vector<float> dx(grad.size());
         for (std::size_t i = 0; i < dx.size(); ++i) {
-            dx[i] = x[i] > 0.0F ? grad[i] : 0.0F;
+            dx[i] = x_values[i] > 0.0F ? grad[i] : 0.0F;
         }
         return InputGrads{std::move(dx)};
     });
