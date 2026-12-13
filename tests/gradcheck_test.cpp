@@ -74,7 +74,8 @@ TEST_CASE("gradient check: a two-layer MLP, inputs included", "[gradcheck][mlp]"
         return m;
     };
     const float reach = 1e-2F * std::max({largest(x), largest(w1), 1.0F});
-    for (const float h : (tinytensor::matmul(x, w1) + b1).data()) {
+    const Tensor pre_activation = tinytensor::matmul(x, w1) + b1;
+    for (const float h : pre_activation.data()) {
         REQUIRE(std::abs(h) > reach);
     }
 
