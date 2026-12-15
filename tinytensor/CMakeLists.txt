@@ -1,5 +1,6 @@
 add_library(tinytensor
     src/autograd.cpp
+    src/nn.cpp
     src/ops.cpp
     src/shape.cpp
     src/tensor.cpp)
