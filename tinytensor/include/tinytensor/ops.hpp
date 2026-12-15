@@ -26,6 +26,10 @@ namespace tinytensor {
 /// empty tensor.
 [[nodiscard]] Tensor sum(const Tensor& input);
 
+/// Mean squared error, mean((prediction - target)^2), as a scalar tensor.
+/// Shapes must match exactly. NaN for empty tensors, as in PyTorch.
+[[nodiscard]] Tensor mse_loss(const Tensor& prediction, const Tensor& target);
+
 [[nodiscard]] Tensor operator+(const Tensor& lhs, const Tensor& rhs);
 [[nodiscard]] Tensor operator*(const Tensor& lhs, const Tensor& rhs);
 

@@ -233,6 +233,54 @@ Tensor sum(const Tensor& input) {
     return result;
 }
 
+Tensor mse_loss(const Tensor& prediction, const Tensor& target) {
+    if (prediction.shape() != target.shape()) {
+        throw_incompatible("mse_loss", prediction, target, "expected equal shapes");
+    }
+    // One fused operation rather than a subtraction, a square and a mean:
+    // the library has no subtraction and no tensor-by-scalar product, and
+    // adding both only to compose them here would be two more backward
+    // functions to get right for the same result. Accumulated in double,
+    // like sum, because this is the value the training loop watches.
+    const auto p = prediction.data();
+    const auto t = target.data();
+    double total = 0.0;
+    for (std::size_t i = 0; i < p.size(); ++i) {
+        const double diff = static_cast<double>(p[i]) - static_cast<double>(t[i]);
+        total += diff * diff;
+    }
+    const double count = static_cast<double>(p.size());
+    Tensor result = Tensor::from_vector({}, {static_cast<float>(total / count)});
+
+    // d/dp = 2 (p - t) / N and d/dt = -2 (p - t) / N.
+    record(result, {prediction, target},
+           [](std::span<const float> grad, const TensorInputs& inputs) {
+               const std::vector<float>& p_values = inputs[0]->storage;
+               const std::vector<float>& t_values = inputs[1]->storage;
+               const double scale =
+                   2.0 * static_cast<double>(grad[0]) / static_cast<double>(p_values.size());
+
+               std::vector<float> d_prediction(p_values.size());
+               for (std::size_t i = 0; i < d_prediction.size(); ++i) {
+                   const double diff =
+                       static_cast<double>(p_values[i]) - static_cast<double>(t_values[i]);
+                   d_prediction[i] = static_cast<float>(scale * diff);
+               }
+               InputGrads grads(2);
+               if (inputs[1]->requires_grad) {
+                   grads[1].resize(d_prediction.size());
+                   for (std::size_t i = 0; i < d_prediction.size(); ++i) {
+                       grads[1][i] = -d_prediction[i];
+                   }
+               }
+               if (inputs[0]->requires_grad) {
+                   grads[0] = std::move(d_prediction);
+               }
+               return grads;
+           });
+    return result;
+}
+
 Tensor operator+(const Tensor& lhs, const Tensor& rhs) {
     return add(lhs, rhs);
 }

@@ -50,6 +50,13 @@ TEST_CASE("gradient check: sum", "[gradcheck][sum]") {
                     {Tensor::randn({2, 3}, 7)});
 }
 
+TEST_CASE("gradient check: mse_loss, with respect to both arguments", "[gradcheck][mse]") {
+    // Already a scalar, and every position's gradient depends on its own
+    // difference, so no weighting is needed to catch a misrouted gradient.
+    check_gradients([](const Inputs& in) { return tinytensor::mse_loss(in[0], in[1]); },
+                    {Tensor::randn({3, 2}, 16), Tensor::randn({3, 2}, 17)});
+}
+
 TEST_CASE("gradient check: a tensor reused along several paths", "[gradcheck]") {
     check_gradients([](const Inputs& in) { return weighted_sum(in[0] * in[0] + in[0]); },
                     {Tensor::randn({5}, 8)});

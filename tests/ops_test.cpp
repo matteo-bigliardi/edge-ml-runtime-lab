@@ -135,6 +135,29 @@ TEST_CASE("sum keeps small terms next to large ones", "[ops][sum]") {
     CHECK(tinytensor::sum(x).item() == 1.0F);
 }
 
+TEST_CASE("mse_loss averages the squared differences", "[ops][mse]") {
+    // Differences 1, 0, -2, 0: squares 1, 0, 4, 0, mean 5 / 4.
+    const Tensor prediction = Tensor::from_vector({2, 2}, {1.0F, 2.0F, 3.0F, 4.0F});
+    const Tensor target = Tensor::from_vector({2, 2}, {0.0F, 2.0F, 5.0F, 4.0F});
+
+    const Tensor loss = tinytensor::mse_loss(prediction, target);
+
+    CHECK(loss.shape() == Shape{});
+    CHECK(loss.item() == 1.25F);
+    CHECK(tinytensor::mse_loss(prediction, prediction).item() == 0.0F);
+}
+
+TEST_CASE("mse_loss rejects different shapes, even with the same element count", "[ops][mse]") {
+    CHECK_THROWS_AS(tinytensor::mse_loss(Tensor::zeros({4}), Tensor::zeros({2, 2})),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(tinytensor::mse_loss(Tensor::zeros({2, 3}), Tensor::zeros({3})),
+                    std::invalid_argument);
+}
+
+TEST_CASE("mse_loss of empty tensors is NaN", "[ops][mse]") {
+    CHECK(std::isnan(tinytensor::mse_loss(Tensor::zeros({0}), Tensor::zeros({0})).item()));
+}
+
 TEST_CASE("the result of an operation owns new storage", "[ops]") {
     const Tensor a = Tensor::ones({2});
     const Tensor b = Tensor::ones({2});
