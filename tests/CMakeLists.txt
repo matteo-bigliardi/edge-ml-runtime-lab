@@ -14,6 +14,7 @@ add_executable(tinytensor_tests
     gradcheck_test.cpp
     nn_test.cpp
     ops_test.cpp
+    optim_test.cpp
     shape_test.cpp
     tensor_test.cpp)
 
