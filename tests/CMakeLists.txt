@@ -16,7 +16,8 @@ add_executable(tinytensor_tests
     ops_test.cpp
     optim_test.cpp
     shape_test.cpp
-    tensor_test.cpp)
+    tensor_test.cpp
+    training_test.cpp)
 
 target_link_libraries(tinytensor_tests PRIVATE
     tinytensor::tinytensor
